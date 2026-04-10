@@ -7,6 +7,8 @@ import{supabase}from"./supabaseClient";
 import UserApp from"./UserApp";
 import AdminApp from"./AdminApp";
 import CircleCrop from"./CircleCrop";
+import TermsPage from"./TermsPage";
+import PrivacyPage from"./PrivacyPage";
 import{SF,BG,BG2,SEP,LBL,LB2,LB3,ACC,ORG,WELCOME,formatIC,getICDigits,formatContact,normalizeContact,validateContact,BANK_TYPES,POSITIONS}from"./constants";
 
 const GLOBAL_CSS=`
@@ -536,6 +538,11 @@ function OnboardingFlow({user,onComplete,onBack}){
 
 // ── MAIN APP ───────────────────────────────────────────────────────────
 export default function App(){
+  // Serve Terms / Privacy as standalone pages without requiring auth
+  const _path=window.location.pathname;
+  if(_path==="/terms")return<TermsPage/>;
+  if(_path==="/privacy")return<PrivacyPage/>;
+
   const [session,setSession]=useState(null);
   const [profile,setProfile]=useState(null);
   const [loading,setLoading]=useState(true);

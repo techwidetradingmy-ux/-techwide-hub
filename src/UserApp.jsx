@@ -2,6 +2,7 @@ import{useState,useEffect,useRef}from"react";
 import{supabase}from"./supabaseClient";
 import{SF,BG,BG2,SEP,LBL,LB2,LB3,ACC,ORG,PRIZES,getTier,calcScore,formatContact}from"./constants";
 import{MissionsTab,LeaderboardTab,PrizesTab,CommunityTab,ProfileTab}from"./UserTabs";
+import VidSyncPage from"./VidSyncPage";
 
 const XP_T=[0,500,1200,2000,3000,4500,6500,9000,12000];
 const getLevel=xp=>{let l=1;for(let i=1;i<XP_T.length;i++)if(xp>=XP_T[i])l=i+1;return Math.min(l,XP_T.length);};
@@ -189,7 +190,10 @@ function RedeemSuccessModal({prize,onClose}){
 export default function UserApp({profile:init,session,onProfileUpdate,onSwitchAccount,onAddAccount,onShowSwitcher}){
   const [profile,setProfile]              =useState(init);
   const profileRef                        =useRef(init);
-  const [tab,setTab]                      =useState("home");
+  // Check if we're returning from TikTok OAuth callback via ?vidsync=connected
+  const vidSyncParam                      =new URLSearchParams(window.location.search).get("vidsync");
+  const [tab,setTab]                      =useState(vidSyncParam?"vidsync":"home");
+  const [vidSyncConnected,setVidSyncConnected]=useState(vidSyncParam==="connected");
   const [tabKey,setTabKey]                =useState(0);
   const [missions,setMissions]            =useState([]);
   const [myClaims,setMyClaims]            =useState([]);
@@ -211,6 +215,15 @@ export default function UserApp({profile:init,session,onProfileUpdate,onSwitchAc
 
   const syncProfile=u=>{profileRef.current=u;setProfile(u);onProfileUpdate(u);};
   const switchTab=newTab=>{setTab(newTab);setTabKey(k=>k+1);};
+
+  // Clean up the ?vidsync= query param from the URL without triggering a reload
+  useEffect(()=>{
+    if(vidSyncParam){
+      const url=new URL(window.location.href);
+      url.searchParams.delete("vidsync");
+      window.history.replaceState({},"",url.toString());
+    }
+  },[]);// eslint-disable-line
 
   useEffect(()=>{
     loadAll();loadNotifications();fetchWeather();
@@ -383,12 +396,13 @@ export default function UserApp({profile:init,session,onProfileUpdate,onSwitchAc
   };
 
   const TABS=[
-    {id:"home",    label:"Home",      emoji:"🏠"},
-    {id:"missions",label:"Missions",  emoji:"🎯"},
-    {id:"leaders", label:"Rankings",  emoji:"🏆"},
-    {id:"prizes",  label:"Prizes",    emoji:"🎁"},
-    {id:"chat",    label:"Community", emoji:"💬"},
-    {id:"profile", label:"Profile",   emoji:"👤"},
+    {id:"home",    label:"Home",     emoji:"🏠"},
+    {id:"missions",label:"Missions", emoji:"🎯"},
+    {id:"leaders", label:"Rankings", emoji:"🏆"},
+    {id:"prizes",  label:"Prizes",   emoji:"🎁"},
+    {id:"chat",    label:"Community",emoji:"💬"},
+    {id:"vidsync", label:"VidSync",  emoji:"📲"},
+    {id:"profile", label:"Profile",  emoji:"👤"},
   ];
 
   if(viewingProfile){
@@ -588,7 +602,7 @@ export default function UserApp({profile:init,session,onProfileUpdate,onSwitchAc
         </div>
       )}
 
-      {tab!=="home"&&tab!=="chat"&&(
+      {tab!=="home"&&tab!=="chat"&&tab!=="vidsync"&&(
         <div style={{background:"rgba(242,242,247,.95)",backdropFilter:"blur(20px)",WebkitBackdropFilter:"blur(20px)",borderBottom:"1px solid rgba(0,0,0,.08)",padding:"16px 16px 14px",flexShrink:0,zIndex:20,display:"flex",alignItems:"center",gap:14}}>
           <button onClick={()=>switchTab("home")} className="btn" style={{background:"none",border:"none",cursor:"pointer",fontSize:22,color:ACC,padding:0}}>←</button>
           <div style={{fontSize:22,fontWeight:700,color:LBL,letterSpacing:"-.4px",flex:1}}>
@@ -602,7 +616,16 @@ export default function UserApp({profile:init,session,onProfileUpdate,onSwitchAc
       )}
 
       <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",minHeight:0}}>
-        {tab!=="chat"&&(
+        {tab==="vidsync"&&(
+          <div key={tabKey+"vidsync"} className="page-enter-forward" style={{flex:1,overflowY:"auto",paddingBottom:`calc(82px + env(safe-area-inset-bottom))`}}>
+            <VidSyncPage
+              profile={profile}
+              onBack={()=>switchTab("home")}
+              initialConnected={vidSyncConnected}
+            />
+          </div>
+        )}
+        {tab!=="chat"&&tab!=="vidsync"&&(
           <div key={tabKey} className="page-enter-forward" style={{flex:1,overflowY:"auto",paddingBottom:`calc(82px + env(safe-area-inset-bottom))`}}>
             <div style={{padding:"14px 0 0"}}>
               {tab==="home"    &&<HomeTab/>}
